@@ -191,8 +191,12 @@ export default function AlertsTab({
         <div className="metric-card">
           <span className="metric-title">Current Stability</span>
           <div className="metric-value accent-blue">{live.current.toFixed(2)} A</div>
-          <span className={`status-pill ${live.current > 15 ? 'warning' : 'safe'}`}>
-            {live.current > 15 ? 'OVERLOAD' : 'NORMAL'}
+          <span
+            className={`status-pill ${
+              live.current <= 0.05 ? 'offline' : live.current > 15.0 ? 'critical' : 'safe'
+            }`}
+          >
+            {live.current <= 0.05 ? 'OFFLINE' : live.current > 15.0 ? 'HIGH' : 'STABLE'}
           </span>
         </div>
 
