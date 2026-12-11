@@ -1603,3 +1603,13 @@ input, textarea {
   -ms-user-select: text !important;
   user-select: text !important;
 }
+
+
+/* Custom glowing lightning bolt cursor: green when safe, red when critical */
+body, body * {
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><defs><filter id='g' x='-40%25' y='-40%25' width='180%25' height='180%25'><feDropShadow dx='0' dy='0' stdDeviation='2' flood-color='%2300ff66' flood-opacity='0.95'/></filter></defs><path d='M16 2L6 15h7l-2 11 11-13h-7z' fill='%2322ff66' stroke='%2300aa33' stroke-width='1.5' stroke-linejoin='round' filter='url(%23g)'/></svg>") 14 14, auto !important;
+}
+
+body[data-volt-status="critical"], body[data-volt-status="critical"] * {
+  cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><defs><filter id='r' x='-40%25' y='-40%25' width='180%25' height='180%25'><feDropShadow dx='0' dy='0' stdDeviation='2' flood-color='%23ff3333' flood-opacity='0.95'/></filter></defs><path d='M16 2L6 15h7l-2 11 11-13h-7z' fill='%23ff4444' stroke='%23aa0000' stroke-width='1.5' stroke-linejoin='round' filter='url(%23r)'/></svg>") 14 14, auto !important;
+}

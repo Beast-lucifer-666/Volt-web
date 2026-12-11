@@ -297,6 +297,13 @@ export default function App() {
     };
   }, [user, userProfile.device_id, soundEnabled]);
 
+  // Update custom lightning cursor status (green when safe, red when critical)
+  useEffect(() => {
+    const isCritical =
+      (live.voltage > 5.0 && live.voltage <= 185.0) || live.current > 15.0;
+    document.body.dataset.voltStatus = isCritical ? 'critical' : 'safe';
+  }, [live.voltage, live.current]);
+
   // Keyboard Navigation (macOS / iPad friendly)
   useEffect(() => {
     const handleKeyDown = (e) => {
