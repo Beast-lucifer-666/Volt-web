@@ -28,16 +28,26 @@ export default function AlertsTab({
   // Generate dynamic live alerts based on current electrical conditions
   const alerts = [];
 
-  // Low Voltage Dip (< 100V)
-  if (live.voltage > 5 && live.voltage < 100) {
+  // Critical Low Voltage (<= 185V)
+  if (live.voltage > 5.0 && live.voltage <= 185.0) {
     alerts.push({
       id: 'crit-low-volt',
       type: 'critical',
-      title: 'Critical Low Voltage Dip',
-      msg: `Grid voltage has dropped to ${live.voltage.toFixed(1)}V! High risk of brownout motor burnout for refrigeration and compressor appliances.`,
+      title: 'Critical Low Voltage',
+      msg: `Voltage dropped to ${live.voltage.toFixed(1)}V! Appliances are locked out and shut down for protection.`,
       time: 'Just now',
       actionText: 'Kill All',
       action: onKillAll
+    });
+  } else if (live.voltage > 185.0 && live.voltage <= 190.0) {
+    alerts.push({
+      id: 'warn-low-volt',
+      type: 'warning',
+      title: 'Low Voltage Warning',
+      msg: `Voltage is low at ${live.voltage.toFixed(1)}V (warning threshold <= 190V). Monitor closely.`,
+      time: 'Just now',
+      actionText: 'Inspect Relays',
+      action: () => onNavigateTab('relays')
     });
   }
 
@@ -93,18 +103,25 @@ export default function AlertsTab({
     });
   }
 
-  // Always include safe / operational alert if no criticals
-  if (alerts.length === 0) {
-    alerts.push({
-      id: 'info-normal',
-      type: 'info',
-      title: 'All Circuits Normal & Protected',
-      msg: `Telemetry is steady at ${live.voltage.toFixed(1)}V, ${live.current.toFixed(2)}A, and ${live.frequency.toFixed(2)}Hz. No brownouts or surges detected.`,
-      time: 'Continuous',
-      actionText: 'Run Diagnostics',
-      action: () => playAlertChime('warning')
-    });
-  }
+  // Always include System Electrical Status card in INFO section (matching Volt-v1)
+  const voltageState =
+    live.voltage <= 5.0
+      ? 'Offline'
+      : live.voltage <= 185.0
+        ? 'Critical Low (<185V)'
+        : live.voltage <= 190.0
+          ? 'Low Voltage Warning'
+          : 'Safe';
+
+  alerts.push({
+    id: 'info-system-status',
+    type: 'info',
+    title: 'System Electrical Status',
+    msg: `Voltage: ${live.voltage.toFixed(1)}V (${voltageState}) | Current: ${live.current.toFixed(2)} A | Temp: ${live.temp.toFixed(1)}°C, Humidity: ${live.hum}%`,
+    time: 'Live Monitoring Active',
+    actionText: 'View Details',
+    action: () => onNavigateTab('analytics')
+  });
 
   const criticalCount = alerts.filter(a => a.type === 'critical').length;
   const warningCount = alerts.filter(a => a.type === 'warning').length;

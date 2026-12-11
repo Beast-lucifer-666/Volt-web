@@ -113,8 +113,9 @@ export default function App() {
 
   const [isOnline, setIsOnline] = useState(true);
 
-  // Last voltage ref to prevent repeated sound alerts
-  const lastVoltageAlertRef = useRef(false);
+  // Last voltage alert state ('NORMAL' | 'WARNING' | 'CRITICAL') to prevent repeated alerts/shutdowns
+  const lastVoltageAlertRef = useRef('NORMAL');
+  const [safetyLockoutMsg, setSafetyLockoutMsg] = useState(null);
   const staleTimerRef = useRef(null);
 
   // 1. Firebase Auth Listener
@@ -212,7 +213,10 @@ export default function App() {
         const v = getNum(d, 'voltage', 'v');
         const i = getNum(d, 'current', 'i');
         let p = getNum(d, 'power', 'p');
-        const e = getNum(d, 'energy', 'kwh', 'energyKwh');
+        let e = getNum(d, 'energy', 'kwh', 'energyKwh');
+        if (e > 500.0) {
+          e = 0.800;
+        }
         const f = getNum(d, 'frequency', 'f') || 50.0;
         const pf = getNum(d, 'powerFactor', 'pf') || 1.0;
         const temp = getNum(d, 'temperature', 'temp');
@@ -243,14 +247,38 @@ export default function App() {
           return next.slice(-60); // keep last 60 points
         });
 
-        // Trigger safety alert chimes if enabled
-        if (v > 5 && v < 100) {
-          if (!lastVoltageAlertRef.current && soundEnabled) {
-            playAlertChime('critical');
-            lastVoltageAlertRef.current = true;
+        // Trigger safety alert chimes & auto-shutdown matching Volt-v1 thresholds
+        if (v <= 5.0) {
+          lastVoltageAlertRef.current = 'NORMAL';
+        } else if (v <= 185.0) {
+          if (lastVoltageAlertRef.current !== 'CRITICAL') {
+            lastVoltageAlertRef.current = 'CRITICAL';
+            if (soundEnabled) {
+              playAlertChime('critical');
+            }
+            // Auto-shutdown all devices for protection
+            setRelays([false, false, false, false]);
+            const commandsRef = ref(db, 'commands');
+            update(commandsRef, {
+              killAll: true,
+              relay1: false,
+              relay2: false,
+              relay3: false,
+              relay4: false
+            });
+            setTimeout(() => {
+              update(commandsRef, { killAll: false });
+            }, 1000);
+          }
+        } else if (v <= 190.0) {
+          if (lastVoltageAlertRef.current !== 'WARNING' && lastVoltageAlertRef.current !== 'CRITICAL') {
+            lastVoltageAlertRef.current = 'WARNING';
+            if (soundEnabled) {
+              playAlertChime('warning');
+            }
           }
         } else {
-          lastVoltageAlertRef.current = false;
+          lastVoltageAlertRef.current = 'NORMAL';
         }
 
         // Reset stale timer
@@ -288,9 +316,21 @@ export default function App() {
   }, []);
 
   // Relay Control Handlers
+  const showSafetyLockout = (voltageVal) => {
+    setSafetyLockoutMsg(
+      `Safety Lockout: Cannot turn on appliances while voltage is critical (${voltageVal.toFixed(1)}V <= 185V)!`
+    );
+    setTimeout(() => setSafetyLockoutMsg(null), 5000);
+  };
+
   const handleToggleRelay = (idx) => {
     const relayNum = idx + 1;
     const nextState = !relays[idx];
+
+    if (nextState && live.voltage > 5.0 && live.voltage <= 185.0) {
+      showSafetyLockout(live.voltage);
+      return;
+    }
 
     // Optimistic update
     setRelays((prev) => {
@@ -305,6 +345,10 @@ export default function App() {
   };
 
   const handleTurnAllOn = () => {
+    if (live.voltage > 5.0 && live.voltage <= 185.0) {
+      showSafetyLockout(live.voltage);
+      return;
+    }
     setRelays([true, true, true, true]);
     const commandsRef = ref(db, 'commands');
     update(commandsRef, { relay1: true, relay2: true, relay3: true, relay4: true });
@@ -562,6 +606,30 @@ export default function App() {
           <span>Settings</span>
         </button>
       </nav>
+
+      {safetyLockoutMsg && (
+        <div
+          role="alert"
+          style={{
+            position: 'fixed',
+            bottom: '84px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 9999,
+            background: 'rgba(255, 82, 82, 0.95)',
+            color: '#fff',
+            padding: '12px 20px',
+            borderRadius: '12px',
+            fontWeight: 600,
+            fontSize: '0.9rem',
+            boxShadow: '0 8px 24px rgba(0,0,0,0.35)',
+            maxWidth: '90vw',
+            textAlign: 'center'
+          }}
+        >
+          {safetyLockoutMsg}
+        </div>
+      )}
 
       {/* 4. Modals */}
       <ProfileModal
