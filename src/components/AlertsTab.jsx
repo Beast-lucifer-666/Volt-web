@@ -165,8 +165,26 @@ export default function AlertsTab({
         <div className="metric-card">
           <span className="metric-title">Voltage Status</span>
           <div className="metric-value accent-teal">{live.voltage.toFixed(1)} V</div>
-          <span className={`status-pill ${live.voltage < 100 ? 'critical' : live.voltage > 250 ? 'warning' : 'safe'}`}>
-            {live.voltage < 100 ? 'CRITICAL DIP' : live.voltage > 250 ? 'HIGH SURGE' : 'SAFE'}
+          <span
+            className={`status-pill ${
+              live.voltage <= 5.0
+                ? 'offline'
+                : live.voltage <= 185.0
+                  ? 'critical'
+                  : live.voltage <= 190.0 || live.voltage > 250.0
+                    ? 'warning'
+                    : 'safe'
+            }`}
+          >
+            {live.voltage <= 5.0
+              ? 'OFFLINE'
+              : live.voltage <= 185.0
+                ? 'CRITICAL'
+                : live.voltage <= 190.0
+                  ? 'WARNING'
+                  : live.voltage > 250.0
+                    ? 'HIGH SURGE'
+                    : 'SAFE'}
           </span>
         </div>
 
