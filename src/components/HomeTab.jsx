@@ -123,9 +123,25 @@ export default function HomeTab({
   // Active Relays count
   const activeCount = relays.filter(Boolean).length;
 
-  // Voltage safety
-  const voltageStatus = live.voltage < 100 ? 'critical' : live.voltage > 250 ? 'warning' : 'safe';
-  const voltageLabel = live.voltage < 100 ? 'LOW VOLTAGE' : live.voltage > 250 ? 'SURGE' : 'NORMAL';
+  // Voltage safety (matching Volt-v1 thresholds)
+  const voltageStatus =
+    live.voltage <= 5.0
+      ? 'offline'
+      : live.voltage <= 185.0
+        ? 'critical'
+        : live.voltage <= 190.0 || live.voltage > 250.0
+          ? 'warning'
+          : 'safe';
+  const voltageLabel =
+    live.voltage <= 5.0
+      ? 'OFFLINE'
+      : live.voltage <= 185.0
+        ? 'CRITICAL'
+        : live.voltage <= 190.0
+          ? 'WARNING'
+          : live.voltage > 250.0
+            ? 'SURGE'
+            : 'NORMAL';
 
   // CO2 saved
   const co2Estimate = (live.energy * 0.82).toFixed(2); // ~0.82 kg CO2 per kWh grid baseline
